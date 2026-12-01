@@ -79,3 +79,9 @@ Transfer learning and pretrained image classification using top-5 ImageNet predi
 ## Remaining optional work
 - Increase `--epochs` for a more reliable model comparison.
 - Run with a local custom image by replacing `sample_dog.jpg` or adding an image-path argument.
+
+## Shared dataset storage
+- CIFAR-10 is centralized under `.venv/data`.
+- Official torchvision data: `.venv/data/cifar-10-batches-py`.
+- `main.py` now uses `WORKSPACE_DIR/.venv/data` instead of `Tutorial 6/data`.
+- Future datasets should use a named subfolder under `.venv/data` and remain outside individual tutorial folders.

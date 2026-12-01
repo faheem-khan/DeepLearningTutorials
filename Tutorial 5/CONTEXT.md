@@ -30,6 +30,12 @@ Convolutional Neural Network (CNN) image classification on CIFAR-10.
 - Updated `get_data_loaders()` to prefer `datasets.ImageFolder` and only fall back to torchvision's built-in download if the extracted folders are unavailable.
 - Smoke-tested loader: training size 50,000, test size 10,000, batch shape `(64, 3, 32, 32)`.
 
+## Shared dataset storage
+- CIFAR-10 is centralized under `.venv/data`.
+- ImageFolder data: `.venv/data/cifar10/train` and `.venv/data/cifar10/test`.
+- Official torchvision data: `.venv/data/cifar-10-batches-py`.
+- `main.py` now loads the extracted shared dataset first and falls back to the shared torchvision cache.
+
 ## Known issues / next validation
 - Four full architecture variants at 10 epochs may take substantial CPU time.
 - Run all variants only when enough time is available; inspect one-epoch or reduced-batch behavior first if needed.

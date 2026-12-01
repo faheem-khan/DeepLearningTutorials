@@ -7,6 +7,7 @@ from pathlib import Path
 TUTORIAL_DIR = Path(__file__).resolve().parent
 WORKSPACE_DIR = TUTORIAL_DIR.parent
 SHARED_VENV_PYTHON = WORKSPACE_DIR / ".venv" / "Scripts" / "python.exe"
+SHARED_DATA_DIR = WORKSPACE_DIR / ".venv" / "data"
 
 if os.environ.get("DEEP_LEARNING_SHARED_VENV") != "1":
     if SHARED_VENV_PYTHON.is_file():
@@ -80,7 +81,15 @@ class CNN(nn.Module):
 
 
 def get_device():
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if torch.cuda.is_available():
+        try:
+            torch.cuda.current_device()
+            torch.zeros(1, device="cuda")
+            return torch.device("cuda")
+        except (RuntimeError, AssertionError) as error:
+            print(f"CUDA unusable; falling back to CPU: {error}")
+    print("CUDA unavailable; using CPU.")
+    return torch.device("cpu")
 
 
 def set_seed(seed=SEED):
@@ -96,18 +105,18 @@ def get_data_loaders():
         transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)),
     ])
 
-    fallback_root = TUTORIAL_DIR / "data" / "cifar10"
+    fallback_root = SHARED_DATA_DIR / "cifar10"
 
     if (fallback_root / "train").is_dir() and (fallback_root / "test").is_dir():
         train_dataset = datasets.ImageFolder(root=str(fallback_root / "train"), transform=transform)
         test_dataset = datasets.ImageFolder(root=str(fallback_root / "test"), transform=transform)
-        print("Using extracted CIFAR-10 folder dataset")
+        print("Using shared extracted CIFAR-10 dataset")
     else:
         train_dataset = datasets.CIFAR10(
-            root=str(TUTORIAL_DIR / "data"), train=True, download=True, transform=transform
+            root=str(SHARED_DATA_DIR), train=True, download=True, transform=transform
         )
         test_dataset = datasets.CIFAR10(
-            root=str(TUTORIAL_DIR / "data"), train=False, download=True, transform=transform
+            root=str(SHARED_DATA_DIR), train=False, download=True, transform=transform
         )
 
     train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True, num_workers=0)

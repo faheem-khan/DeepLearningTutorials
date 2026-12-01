@@ -46,7 +46,7 @@ from torchvision import datasets, models, transforms
 
 
 BATCH_SIZE = 64
-DATA_DIR = TUTORIAL_DIR / "data"
+DATA_DIR = WORKSPACE_DIR / ".venv" / "data"
 SAMPLE_IMAGE = TUTORIAL_DIR / "sample_dog.jpg"
 CLASSES = (
     "airplane", "automobile", "bird", "cat", "deer",
@@ -55,9 +55,15 @@ CLASSES = (
 
 
 def get_device():
-    if not torch.cuda.is_available():
-        raise RuntimeError("CUDA is not available. Tutorial 6 requires the RTX GPU-enabled .venv.")
-    return torch.device("cuda")
+    if torch.cuda.is_available():
+        try:
+            torch.cuda.current_device()
+            torch.zeros(1, device="cuda")
+            return torch.device("cuda")
+        except (RuntimeError, AssertionError):
+            print("CUDA was detected but unusable; falling back to CPU.")
+    print("CUDA is unavailable; using CPU.")
+    return torch.device("cpu")
 
 
 def download_sample_image():
@@ -103,7 +109,8 @@ def predict_top_five(model_name, model_factory, weights, image, device):
         records.append({"rank": rank, "label": label, "probability_percent": round(percentage, 4)})
 
     del model
-    torch.cuda.empty_cache()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     return records
 
 
@@ -279,10 +286,11 @@ def transfer_learn_cifar10(device, epochs):
         safe_name = model_name.lower().replace("-", "_").replace(" ", "_").replace("/", "_")
         torch.save(model.state_dict(), TUTORIAL_DIR / f"{safe_name}_cifar10.pth")
         del model
-        torch.cuda.empty_cache()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     plot_transfer_comparison(comparison, histories)
-    save_transfer_report(comparison, histories)
+    save_transfer_report(comparison, histories, device)
     return comparison
 
 
@@ -322,7 +330,7 @@ def plot_transfer_comparison(comparison, histories):
     plt.close(figure)
 
 
-def save_transfer_report(comparison, histories):
+def save_transfer_report(comparison, histories, device):
     best_name = max(comparison, key=lambda name: comparison[name]["test_accuracy"])
     best_accuracy = comparison[best_name]["test_accuracy"]
 
@@ -368,7 +376,7 @@ def save_transfer_report(comparison, histories):
     )
 
     payload = {
-        "device": "cuda",
+        "device": str(device).split(":")[0],
         "dataset": "CIFAR-10",
         "comparison": comparison,
         "histories": histories,
@@ -395,7 +403,10 @@ def parse_arguments():
 def main():
     arguments = parse_arguments()
     device = get_device()
-    print(f"Using device: {device} ({torch.cuda.get_device_name(device)})")
+    if device.type == "cuda":
+        print(f"Using device: {device} ({torch.cuda.get_device_name(device)})")
+    else:
+        print("Using device: cpu")
 
     download_sample_image()
     with Image.open(SAMPLE_IMAGE) as opened_image:
